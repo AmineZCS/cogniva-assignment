@@ -12,7 +12,7 @@ Instructions for the coding agent:
 ## T1 — Scaffold
 
 - Create the project layout from `02-design.md`, `pyproject.toml` (or `requirements.txt`), `.env.example`, `.gitignore`, `Makefile`.
-- Copy the provided sample invoices and `expected.json` into `samples/`.
+- The provided sample invoices and `expected.json` are already in `samples/` (do not modify them).
 - **Done when:** `pytest` runs (zero tests is fine) and `make` targets exist: `up`, `test`, `eval`.
 
 ## T2 — Schemas
