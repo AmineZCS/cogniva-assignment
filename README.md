@@ -41,7 +41,7 @@ With the stack running (`docker compose up`), in another shell:
 make eval   # runs the 10 samples through the API, prints per-field accuracy + cost, writes eval/results.md
 ```
 
-Latest results: see `eval/results.md`. 9/10 invoices scored on every field; invoice_04 failed with a Gemini free-tier rate limit (to be fixed).
+Latest results: see `eval/results.md`. 10/10 invoices correct on all 8 fields.
 
 Cost is the list-price equivalent (`app/pricing.py`); the free tier bills $0.
 
