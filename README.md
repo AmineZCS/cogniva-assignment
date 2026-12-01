@@ -2,7 +2,14 @@
 
 Receives a supplier invoice as plain text, extracts fields with Gemini, validates with deterministic code (V1–V3 in `specs/01-discover.md`), stores it in PostgreSQL as `accepted` or `rejected`.
 
-Specs: `specs/01-discover.md`, `02-design.md`, `03-tasks.md`.
+## Submission
+
+| Deliverable | Where |
+|---|---|
+| Spec written before the code | [`specs/01-discover.md`](specs/01-discover.md), [`specs/02-design.md`](specs/02-design.md), [`specs/03-tasks.md`](specs/03-tasks.md) |
+| Agent session history | [`2026-12-01-191525-session.txt`](2026-12-01-191525-session.txt) |
+| Note (what the agent got wrong, what I corrected, two more days) | [`NOTE.md`](NOTE.md) |
+| Eval results | [`eval/results.md`](eval/results.md) |
 
 ## Start
 
