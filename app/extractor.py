@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -23,28 +24,51 @@ class Extractor(Protocol):
     def extract(self, text: str) -> ExtractionResult: ...
 
 
-class GeminiExtractor:
-    def __init__(self, api_key: str, model: str):
-        from google import genai
+RETRY_DELAYS = (1, 2, 4)  # seconds; up to 3 retries on transient errors
 
-        self._client = genai.Client(api_key=api_key)
+
+def _is_transient(e: Exception) -> bool:
+    code = getattr(e, "code", None)
+    return isinstance(code, int) and (code == 429 or 500 <= code < 600)
+
+
+class GeminiExtractor:
+    def __init__(self, api_key: str, model: str, client=None, sleep=time.sleep):
+        if client is None:
+            from google import genai
+
+            client = genai.Client(api_key=api_key)
+        self._client = client
         self.model = model
+        self._sleep = sleep
+
+    def _generate(self, text: str):
+        from google.genai import types
+
+        attempt = 0
+        while True:
+            try:
+                return self._client.models.generate_content(
+                    model=self.model,
+                    contents=text,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        temperature=0,
+                        response_mime_type="application/json",
+                        response_schema=ExtractedInvoice,
+                    ),
+                )
+            except Exception as e:
+                if attempt >= len(RETRY_DELAYS) or not _is_transient(e):
+                    raise
+                self._sleep(RETRY_DELAYS[attempt])
+                attempt += 1
 
     def extract(self, text: str) -> ExtractionResult:
-        from google.genai import types
         from pydantic import ValidationError
 
         try:
-            resp = self._client.models.generate_content(
-                model=self.model,
-                contents=text,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    temperature=0,
-                    response_mime_type="application/json",
-                    response_schema=ExtractedInvoice,
-                ),
-            )
+            resp = self._generate(text)
             if not resp.text:
                 raise ExtractionError("empty LLM response")
             invoice = ExtractedInvoice.model_validate_json(resp.text)
