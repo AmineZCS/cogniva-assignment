@@ -106,6 +106,7 @@ CREATE TABLE invoices (
   - `invoice_date`: equal ISO string, or both null.
   - Numbers (`total`, `tax_amount`): equal as `Decimal` rounded to 2 places, or both null.
   - `line_items`: same count, and every line equal in order on all four fields (description as a string, the other three as decimals).
+- A request that fails (non-201 response, timeout, or connection error) is recorded as a failure for that invoice (all its fields count as wrong) and the run continues with the next invoice. The run never aborts on a single failed request.
 - Prints a table with accuracy per field (`correct / 10`), the per-invoice mismatches, the rejection reason next to each rejected invoice, and the cost per document (average and per invoice).
 - One command: `make eval`, which runs `docker compose run --rm api python scripts/run_eval.py` against the running stack.
 
@@ -114,4 +115,4 @@ CREATE TABLE invoices (
 - **Code validates, model extracts.** Business rules must be deterministic and auditable. The model is only trusted for reading text.
 - **Cheap model first.** Accuracy is measured, not assumed. If the eval shows a weak field, we fix the prompt or move that normalization into code, and measure again.
 - **JSONB for line items** instead of a child table: simpler, enough for this scope.
-- **Retry transient LLM errors** (HTTP 429 and 5xx) up to 3 times with exponential backoff (1s, 2s, 4s). Any other error, or a final failure, returns `502`.
+- **Retry transient LLM errors** (HTTP 429 and 5xx) up to 3 times with exponential backoff (1s, 2s, 4s). Each LLM call has a 30s timeout. Any other error, or a final failure, returns `502`.

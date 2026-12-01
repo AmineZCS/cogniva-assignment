@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -24,6 +25,9 @@ class Extractor(Protocol):
     def extract(self, text: str) -> ExtractionResult: ...
 
 
+logger = logging.getLogger(__name__)
+
+LLM_TIMEOUT_MS = 30_000  # per LLM call
 RETRY_DELAYS = (1, 2, 4)  # seconds; up to 3 retries on transient errors
 
 
@@ -54,6 +58,7 @@ class GeminiExtractor:
                     config=types.GenerateContentConfig(
                         system_instruction=SYSTEM_PROMPT,
                         temperature=0,
+                        http_options=types.HttpOptions(timeout=LLM_TIMEOUT_MS),
                         response_mime_type="application/json",
                         response_schema=ExtractedInvoice,
                     ),
@@ -61,6 +66,10 @@ class GeminiExtractor:
             except Exception as e:
                 if attempt >= len(RETRY_DELAYS) or not _is_transient(e):
                     raise
+                logger.warning(
+                    "LLM transient error (code %s), retry %d/%d in %ss",
+                    getattr(e, "code", None), attempt + 1, len(RETRY_DELAYS), RETRY_DELAYS[attempt],
+                )
                 self._sleep(RETRY_DELAYS[attempt])
                 attempt += 1
 

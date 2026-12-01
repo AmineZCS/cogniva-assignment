@@ -59,7 +59,12 @@ def main() -> int:
     rows = []
     for exp in expected:
         text = (root / "invoices" / exp["file"]).read_text()
-        r = httpx.post(f"{base}/invoices", json={"text": text}, timeout=120)
+        try:
+            r = httpx.post(f"{base}/invoices", json={"text": text}, timeout=300)
+        except httpx.HTTPError as e:
+            print(f"{exp['file']}: {type(e).__name__}: {e}", file=sys.stderr)
+            rows.append((exp, None, None))
+            continue
         if r.status_code != 201:
             print(f"{exp['file']}: HTTP {r.status_code} {r.text}", file=sys.stderr)
             rows.append((exp, None, None))

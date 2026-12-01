@@ -21,6 +21,7 @@ class FakeClient:
 
     def generate_content(self, **kw):
         self.calls += 1
+        self.last_kwargs = kw
         o = self.outcomes.pop(0)
         if isinstance(o, Exception):
             raise o
@@ -68,3 +69,18 @@ def test_no_retry_on_other_errors(err):
     with pytest.raises(ExtractionError):
         ext.extract("x")
     assert client.calls == 1 and sleeps == []
+
+
+def test_call_has_30s_timeout():
+    ext, client, _ = make([ok()])
+    ext.extract("x")
+    assert client.last_kwargs["config"].http_options.timeout == 30_000
+
+
+def test_one_log_line_per_retry(caplog):
+    ext, _, _ = make([HttpError(429), HttpError(503), ok()])
+    with caplog.at_level("WARNING", logger="app.extractor"):
+        ext.extract("x")
+    assert len(caplog.records) == 2
+    assert "retry 1/3" in caplog.records[0].getMessage()
+    assert "retry 2/3" in caplog.records[1].getMessage()
