@@ -114,4 +114,4 @@ CREATE TABLE invoices (
 - **Code validates, model extracts.** Business rules must be deterministic and auditable. The model is only trusted for reading text.
 - **Cheap model first.** Accuracy is measured, not assumed. If the eval shows a weak field, we fix the prompt or move that normalization into code, and measure again.
 - **JSONB for line items** instead of a child table: simpler, enough for this scope.
-- **No retries or fallbacks** on the LLM call. A failure returns `502` and the caller can retry.
+- **Retry transient LLM errors** (HTTP 429 and 5xx) up to 3 times with exponential backoff (1s, 2s, 4s). Any other error, or a final failure, returns `502`.
